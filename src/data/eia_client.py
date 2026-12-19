@@ -57,11 +57,19 @@ class EIAClient:
         resp.raise_for_status()
         payload = resp.json()
 
-        rows = payload.get("response", {}).get("data", [])
+        response = payload.get("response", {})
+        rows = response.get("data", [])
         if not rows:
             raise RuntimeError(
                 f"EIA API returned no data for series {CRUDE_STORAGE_SERIES_ID} "
                 f"between {start} and {end}. Check your API key and date range."
+            )
+
+        total = int(response.get("total", len(rows)))
+        if len(rows) < total:
+            raise RuntimeError(
+                f"EIA returned only {len(rows)} of {total} storage records. "
+                "Request a shorter date range."
             )
 
         df = pd.DataFrame(rows)
