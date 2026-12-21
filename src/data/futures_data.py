@@ -71,7 +71,10 @@ def fetch_curve_snapshot(as_of: dt.date, n_months: int = 12) -> pd.DataFrame:
         )
         if hist.empty:
             continue
-        price = hist["Close"].iloc[-1]
+        # Do not substitute an older close for an unusable latest quote.
+        price = pd.to_numeric(hist["Close"].iloc[-1], errors="coerce")
+        if pd.isna(price) or not np.isfinite(price):
+            continue
         months_to_expiry = (spec.contract_month.year - as_of.year) * 12 + (
             spec.contract_month.month - as_of.month
         )
