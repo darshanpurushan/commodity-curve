@@ -23,6 +23,16 @@ def test_pair_history_drops_missing_and_infinite_quotes(monkeypatch):
     assert out["far_price"].tolist() == [81.]
 
 
+@pytest.mark.parametrize("leg", ["near", "far"])
+def test_pair_history_excludes_nullable_missing_quotes(monkeypatch, leg):
+    missing = pd.array([80., pd.NA], dtype="Float64")
+    valid = [81., 82.]
+    fake_yahoo(monkeypatch, missing if leg == "near" else valid,
+               missing if leg == "far" else valid)
+    out = fetch_fixed_pair_history("2025-01-01", "2025-02-01")
+    assert out["date"].tolist() == [pd.Timestamp("2025-01-02")]
+
+
 def test_pair_history_rejects_history_without_valid_paired_quotes(monkeypatch):
     fake_yahoo(monkeypatch, [np.nan, 80.], [81., np.nan])
     with pytest.raises(RuntimeError, match="No overlapping"):
