@@ -173,6 +173,11 @@ def fetch_fixed_pair_history(
     far_hist = far_hist.rename(columns={"Close": "far_price"})
     far_hist.index = pd.to_datetime(far_hist.index.date)
 
+    # Multiple timestamps can collapse to one trading day and multiply join rows.
+    for leg, history in (("near", near_hist), ("far", far_hist)):
+        if history.index.has_duplicates:
+            raise ValueError(f"Duplicate trading date in {leg} contract history")
+
     merged = near_hist.join(far_hist, how="inner").reset_index().rename(columns={"index": "date"})
     # An index overlap is insufficient when either contract lacks a valid
     # quote. Retain only paired finite prices, without filling missing data.

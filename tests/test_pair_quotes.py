@@ -37,3 +37,18 @@ def test_pair_history_rejects_history_without_valid_paired_quotes(monkeypatch):
     fake_yahoo(monkeypatch, [np.nan, 80.], [81., np.nan])
     with pytest.raises(RuntimeError, match="No overlapping"):
         fetch_fixed_pair_history("2025-01-01", "2025-02-01")
+
+
+@pytest.mark.parametrize("leg", ["near", "far"])
+def test_pair_history_rejects_duplicate_trading_dates(monkeypatch, leg):
+    def ticker(symbol):
+        side = "near" if symbol == "CL=F" else "far"
+        index = pd.to_datetime(["2025-01-02 09:00", "2025-01-02 16:00"])
+        if side != leg:
+            index = index[:1]
+        frame = pd.DataFrame({"Close": 80.0}, index=index)
+        return SimpleNamespace(history=lambda **kwargs: frame)
+
+    monkeypatch.setitem(sys.modules, "yfinance", SimpleNamespace(Ticker=ticker))
+    with pytest.raises(ValueError, match=f"Duplicate trading date in {leg}"):
+        fetch_fixed_pair_history("2025-01-01", "2025-02-01")
